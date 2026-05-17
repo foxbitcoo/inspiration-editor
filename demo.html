@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Skill 智能匹配平台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --panel: #171a22;
+      --panel-2: #1e222c;
+      --line: #313642;
+      --text: #f4f7fb;
+      --muted: #a7afbf;
+      --soft: #6f7889;
+      --accent: #7c5cff;
+      --accent-2: #18c7b8;
+      --good: #32d583;
+      --warn: #fdb022;
+      --bad: #f97066;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% -10%, rgba(124, 92, 255, 0.22), transparent 34rem),
+        radial-gradient(circle at 85% 10%, rgba(24, 199, 184, 0.12), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    .shell {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.9), rgba(24, 199, 184, 0.74));
+      font-weight: 800;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 28px);
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 360px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .dashboard-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 11px;
+      color: #dce3ef;
+      background: rgba(255, 255, 255, 0.045);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex: 0 0 auto;
+    }
+
+    .dot.ok { background: var(--good); }
+    .dot.bad { background: var(--bad); }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin: 28px 0;
+      color: var(--muted);
+    }
+
+    .flow-step {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.035);
+      text-align: center;
+      min-height: 66px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #dce3ef;
+    }
+
+    .flow-step.active {
+      border-color: rgba(124, 92, 255, 0.8);
+      background: rgba(124, 92, 255, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(124, 92, 255, 0.22);
+    }
+
+    .flow-step.done {
+      border-color: rgba(24, 199, 184, 0.52);
+      color: #ecfffb;
+    }
+
+    .flow-step.locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .flow-arrow { color: var(--soft); font-size: 22px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.95fr) minmax(420px, 1.45fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(23, 26, 34, 0.9);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.24);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .panel-header span {
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .panel-body { padding: 18px; }
+
+    .upload-zone {
+      min-height: 270px;
+      border: 1px dashed #596174;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.03);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .upload-zone.dragging {
+      border-color: var(--accent-2);
+      background: rgba(24, 199, 184, 0.08);
+    }
+
+    .upload-empty strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .upload-empty p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .primary-btn, .ghost-btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), #4f8cff);
+      font-weight: 700;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.05);
+      color: #dce3ef;
+    }
+
+    .preview {
+      width: 100%;
+      display: none;
+    }
+
+    .preview img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #0b0d12;
+    }
+
+    .file-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 12px 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid rgba(124, 92, 255, 0.28);
+      border-radius: 8px;
+      background: rgba(124, 92, 255, 0.08);
+      color: #dcd6ff;
+      font-size: 14px;
+    }
+
+    .progress-bar {
+      height: 5px;
+      margin-top: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-bar div {
+      height: 100%;
+      width: 45%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      animation: loading 1.05s ease-in-out infinite alternate;
+    }
+
+    @keyframes loading {
+      from { transform: translateX(-20%); }
+      to { transform: translateX(145%); }
+    }
+
+    .skill-pool {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .skill-pool-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .skill-pool-head h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .skill-pool-head span {
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .skill-search {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      outline: none;
+    }
+
+    .skill-search:focus {
+      border-color: rgba(124, 92, 255, 0.78);
+      box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+    }
+
+    .skill-pool-list {
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      margin-top: 10px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .pool-skill {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.032);
+    }
+
+    .pool-skill h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .pool-skill p {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-tags span {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 5px;
+      padding: 3px 6px;
+      color: #cfd6e4;
+      background: rgba(255, 255, 255, 0.045);
+      font-size: 11px;
+    }
+
+    .empty-results {
+      padding: 48px 24px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .result-grid {
+      display: none;
+      gap: 16px;
+    }
+
+    .stage-panel { display: none; }
+    .stage-panel.active { display: block; }
+
+    .analysis-card, .skill-card, .generation-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .analysis-card h3, .generation-card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 4px 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #d8deea;
+      font-size: 12px;
+    }
+
+    .direction-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .direction-list li {
+      border-left: 3px solid var(--accent-2);
+      padding: 8px 10px;
+      background: rgba(24, 199, 184, 0.06);
+      color: #dce3ef;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .quality {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .quality div {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .quality strong {
+      display: block;
+      margin-top: 5px;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .skill-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .analysis-summary {
+      border: 1px solid rgba(24, 199, 184, 0.28);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: rgba(24, 199, 184, 0.055);
+    }
+
+    .analysis-summary h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .analysis-summary p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .skill-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 13px;
+    }
+
+    .score {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 800;
+      background: conic-gradient(var(--good) calc(var(--score) * 1%), rgba(255,255,255,0.09) 0);
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .score::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: inherit;
+      background: var(--panel);
+    }
+
+    .score span { position: relative; }
+
+    .skill-main {
+      min-width: 0;
+    }
+
+    .skill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+
+    .skill-head h3 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+
+    .difficulty {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 7px;
+    }
+
+    .reason {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .skill-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .generation-card {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .generation-card img {
+      width: 100%;
+      max-height: 520px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #0b0d12;
+    }
+
+    .generation-message {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .compare-pane {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.03);
+      min-height: 320px;
+    }
+
+    .compare-pane h3 {
+      margin: 0;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .compare-pane img {
+      width: 100%;
+      height: 420px;
+      object-fit: contain;
+      display: block;
+      background: #0b0d12;
+    }
+
+    .preview-loading {
+      height: 420px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      padding: 18px;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--accent-2);
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .export-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 16px;
+      border: 1px solid rgba(249, 112, 102, 0.35);
+      border-radius: 8px;
+      padding: 12px;
+      background: rgba(249, 112, 102, 0.08);
+      color: #ffd3cf;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 860px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .status-pill { max-width: 100%; white-space: normal; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); text-align: center; }
+      .layout { grid-template-columns: 1fr; }
+      .quality { grid-template-columns: 1fr; }
+      .skill-card { grid-template-columns: 1fr; }
+      .compare-grid { grid-template-columns: 1fr; }
+      .score { width: 52px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>AI Skill 智能匹配平台</h1>
+          <p>上传图片，理解素材，再分发到最合适的生成 Skill</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a class="dashboard-link" id="analyticsLink" href="http://127.0.0.1:8000/analytics" target="_blank" rel="noreferrer">数据看板</a>
+        <div class="status-pill" id="healthPill">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthText">正在连接后端模型...</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="flow" aria-label="产品流程">
+      <button class="flow-step active" type="button" data-stage="upload">用户上传素材</button>
+      <div class="flow-arrow">→</div>
+      <button class="flow-step locked" type="button" data-stage="analysis">AI 分析素材特征</button>
+      <div class="flow-arrow">→</div>
+      <button class="flow-step locked" type="button" data-stage="match">智能匹配 Skill</button>
+      <div class="flow-arrow">→</div>
+      <button class="flow-step locked" type="button" data-stage="preview">展示匹配结果与预览</button>
+    </section>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>上传素材</h2>
+          <span>JPG / PNG / WebP</span>
+        </div>
+        <div class="panel-body">
+          <div id="uploadZone" class="upload-zone" role="button" tabindex="0">
+            <div id="uploadEmpty" class="upload-empty">
+              <strong>拖拽图片到这里</strong>
+              <p>或点击选择本地图片<br>上传后会触发理解和匹配流程</p>
+            </div>
+            <div id="preview" class="preview">
+              <img id="previewImage" alt="上传图片预览">
+              <div class="file-meta">
+                <span id="fileName"></span>
+                <span id="fileSize"></span>
+              </div>
+              <div class="actions">
+                <button class="primary-btn" id="runBtn" type="button">开始智能匹配</button>
+                <button class="ghost-btn" id="resetBtn" type="button">重新上传</button>
+              </div>
+            </div>
+          </div>
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div id="progress" class="progress">
+            <div id="progressText">正在处理...</div>
+            <div class="progress-bar"><div></div></div>
+          </div>
+          <div id="errorBox" class="error-box"></div>
+          <div class="skill-pool">
+            <div class="skill-pool-head">
+              <h3>当前 Skill 池</h3>
+              <span id="skillPoolCount">读取中</span>
+            </div>
+            <input id="skillSearch" class="skill-search" type="search" placeholder="搜索 Skill 名称 / 主题 / 描述">
+            <div id="skillPoolList" class="skill-pool-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>理解与推荐结果</h2>
+          <span id="resultMeta">等待上传</span>
+        </div>
+        <div class="panel-body">
+          <div id="emptyResults" class="empty-results stage-panel active" data-view="upload">
+            上传一张素材图后，这里会展示图片理解结果、可改造方向和 Top Skill 推荐。
+          </div>
+
+          <div id="resultGrid" class="result-grid">
+            <div class="analysis-card stage-panel" data-view="analysis">
+              <h3>图片理解</h3>
+              <div>
+                <span class="tag">内容</span>
+                <div id="contentTags" class="tag-row"></div>
+              </div>
+              <div>
+                <span class="tag">风格</span>
+                <div id="styleTags" class="tag-row"></div>
+              </div>
+              <div>
+                <span class="tag">场景</span>
+                <div id="sceneTags" class="tag-row"></div>
+              </div>
+              <div id="qualityBox" class="quality"></div>
+              <h3 style="margin-top:16px">可改造方向</h3>
+              <ul id="directionList" class="direction-list"></ul>
+            </div>
+
+            <div class="stage-panel" data-view="match">
+              <div id="matchAnalysisSummary" class="analysis-summary"></div>
+              <div id="skillList" class="skill-list"></div>
+            </div>
+
+            <div id="previewStage" class="stage-panel" data-view="preview">
+              <div id="generationCard" class="generation-card">
+                <h3 id="generationTitle">生成预览</h3>
+                <div class="compare-grid">
+                  <div class="compare-pane">
+                    <h3>原图</h3>
+                    <img id="compareOriginal" alt="原图">
+                  </div>
+                  <div class="compare-pane">
+                    <h3>预览图</h3>
+                    <div id="previewLoading" class="preview-loading">
+                      <div>
+                        <div class="spinner"></div>
+                        <div>正在生成预览图...</div>
+                      </div>
+                    </div>
+                    <img id="generatedImage" alt="生成预览图" style="display:none">
+                  </div>
+                </div>
+                <p id="generationMessage" class="generation-message"></p>
+                <div id="exportRow" class="export-row" style="display:none">
+                  <button class="ghost-btn" id="backToMatchBtn" type="button">返回推荐</button>
+                  <button class="ghost-btn" id="reportIssueBtn" type="button">上报 GitHub Issue</button>
+                  <a class="primary-btn" id="exportBtn" href="#" download="skill-preview.png" style="text-decoration:none">导出预览图</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+    <script>
+    const API_BASE = (() => {
+      const params = new URLSearchParams(location.search);
+      const explicit = params.get('api');
+      if (explicit) return explicit.replace(/\/$/, '');
+      if (location.protocol === 'file:') return 'http://127.0.0.1:8000';
+      if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+        return `${location.protocol}//${location.hostname}:8000`;
+      }
+      return location.origin;
+    })();
+
+    const state = {
+      clientId: getClientId(),
+      journeyId: '',
+      file: null,
+      dataUrl: '',
+      analysis: null,
+      recommendations: [],
+      availableSkills: [],
+      skillSearch: '',
+      skillsById: new Map(),
+      stage: 'upload',
+      maxStageIndex: 0,
+      selectedSkill: null,
+      generatedUrl: '',
+      lastGenerationError: ''
+    };
+
+    const demoAnalysis = {
+      content: ['人像', '单人素材', '可编辑图片'],
+      style: ['自然光', '清晰主体', '适合风格化'],
+      scene: ['通用场景', 'C端上传'],
+      quality: { '清晰度': '中高', '光线': '可用', '构图': '主体明确' },
+      directions: [
+        { '场景': '艺术肖像', '理由': '主体清楚，适合做风格迁移与头像类结果' },
+        { '场景': '社媒封面', '理由': '可以扩展背景和视觉氛围' },
+        { '场景': '纪念海报', '理由': '适合叠加主题化排版和氛围' }
+      ]
+    };
+
+    const demoRecommendations = [
+      {
+        skill_id: 'demo_001',
+        name: '电影感写真增强',
+        score: 96,
+        reason: '主体明确且光线稳定，适合转成高质感电影感人像。',
+        tags: ['电影感', '人像', '质感增强'],
+        difficulty: '简单'
+      },
+      {
+        skill_id: 'demo_002',
+        name: '社媒头像风格化',
+        score: 91,
+        reason: '上传素材可裁切为头像，并保留人物核心特征。',
+        tags: ['头像', '风格化', '社交媒体'],
+        difficulty: '简单'
+      },
+      {
+        skill_id: 'demo_003',
+        name: '纪念海报生成',
+        score: 86,
+        reason: '图片主体适合与标题、背景和主题元素组合成海报。',
+        tags: ['海报', '排版', '纪念感'],
+        difficulty: '中等'
+      }
+    ];
+
+    const els = {
+      uploadZone: document.getElementById('uploadZone'),
+      uploadEmpty: document.getElementById('uploadEmpty'),
+      fileInput: document.getElementById('fileInput'),
+      preview: document.getElementById('preview'),
+      previewImage: document.getElementById('previewImage'),
+      fileName: document.getElementById('fileName'),
+      fileSize: document.getElementById('fileSize'),
+      runBtn: document.getElementById('runBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      progress: document.getElementById('progress'),
+      progressText: document.getElementById('progressText'),
+      errorBox: document.getElementById('errorBox'),
+      skillSearch: document.getElementById('skillSearch'),
+      skillPoolList: document.getElementById('skillPoolList'),
+      skillPoolCount: document.getElementById('skillPoolCount'),
+      emptyResults: document.getElementById('emptyResults'),
+      resultGrid: document.getElementById('resultGrid'),
+      resultMeta: document.getElementById('resultMeta'),
+      contentTags: document.getElementById('contentTags'),
+      styleTags: document.getElementById('styleTags'),
+      sceneTags: document.getElementById('sceneTags'),
+      qualityBox: document.getElementById('qualityBox'),
+      directionList: document.getElementById('directionList'),
+      matchAnalysisSummary: document.getElementById('matchAnalysisSummary'),
+      skillList: document.getElementById('skillList'),
+      generationCard: document.getElementById('generationCard'),
+      generationTitle: document.getElementById('generationTitle'),
+      compareOriginal: document.getElementById('compareOriginal'),
+      previewLoading: document.getElementById('previewLoading'),
+      generatedImage: document.getElementById('generatedImage'),
+      generationMessage: document.getElementById('generationMessage'),
+      exportRow: document.getElementById('exportRow'),
+      exportBtn: document.getElementById('exportBtn'),
+      reportIssueBtn: document.getElementById('reportIssueBtn'),
+      backToMatchBtn: document.getElementById('backToMatchBtn'),
+      healthDot: document.getElementById('healthDot'),
+      healthText: document.getElementById('healthText'),
+      flowSteps: Array.from(document.querySelectorAll('.flow-step')),
+      stagePanels: Array.from(document.querySelectorAll('.stage-panel'))
+    };
+
+    const GITHUB_ISSUE_URL = '';
+
+    const stageOrder = ['upload', 'analysis', 'match', 'preview'];
+    const stageLabels = {
+      upload: '上传素材',
+      analysis: '素材理解',
+      match: 'Skill 推荐',
+      preview: '生成预览'
+    };
+
+    function stageIndex(stage) {
+      return stageOrder.indexOf(stage);
+    }
+
+    function setStage(stage, options = {}) {
+      const index = stageIndex(stage);
+      if (index < 0) return;
+      if (!options.force && index > state.maxStageIndex) return;
+      state.stage = stage;
+      if (options.unlock) state.maxStageIndex = Math.max(state.maxStageIndex, index);
+      els.flowSteps.forEach(step => {
+        const stepStage = step.dataset.stage;
+        const stepIndex = stageIndex(stepStage);
+        step.classList.toggle('active', stepStage === stage);
+        step.classList.toggle('done', stepIndex < state.maxStageIndex);
+        step.classList.toggle('locked', stepIndex > state.maxStageIndex);
+      });
+      els.stagePanels.forEach(panel => {
+        panel.classList.toggle('active', panel.dataset.view === stage);
+      });
+      els.emptyResults.style.display = stage === 'upload' ? 'block' : 'none';
+      els.resultGrid.style.display = stage === 'upload' ? 'none' : 'grid';
+      els.resultMeta.textContent = stageLabels[stage] || '';
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+    }
+
+    function setLoading(message, isLoading) {
+      els.progressText.textContent = message || '正在处理...';
+      els.progress.style.display = isLoading ? 'block' : 'none';
+      els.runBtn.disabled = isLoading || !state.file;
+    }
+
+    function showError(message) {
+      els.errorBox.textContent = message;
+      els.errorBox.style.display = message ? 'block' : 'none';
+    }
+
+    function apiErrorText(err, fallback) {
+      if (!err) return fallback;
+      return err.detail || err.error || err.message || fallback;
+    }
+
+    async function requestJson(url, options = {}) {
+      const { timeoutMs: _ignored, ...fetchOptions } = options;
+      const timeoutMs = options.timeoutMs === undefined ? 6000 : options.timeoutMs;
+      const controller = timeoutMs ? new AbortController() : null;
+      const timer = timeoutMs ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      let resp;
+      try {
+        const headers = {
+          ...(fetchOptions.headers || {}),
+          'X-Analytics-Client-Id': state.clientId
+        };
+        resp = await fetch(url, { ...fetchOptions, headers, signal: controller ? controller.signal : undefined });
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('请求超时，请检查后端服务或模型配置');
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      let data = null;
+      try {
+        data = await resp.json();
+      } catch (err) {
+        data = null;
+      }
+      if (!resp.ok) {
+        throw new Error(apiErrorText(data, `HTTP ${resp.status}`));
+      }
+      return data;
+    }
+
+    function getClientId() {
+      const key = 'ai_skill_client_id';
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(key, id);
+      }
+      return id;
+    }
+
+    function newJourneyId() {
+      return `j_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    async function trackEvent(event, payload = {}) {
+      try {
+        await requestJson(`${API_BASE}/api/analytics/event`, {
+          method: 'POST',
+          timeoutMs: 8000,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event,
+            client_id: state.clientId,
+            journey_id: state.journeyId,
+            source: 'demo',
+            ...payload
+          })
+        });
+      } catch (err) {
+        console.warn('analytics event failed', event, err);
+      }
+    }
+
+    function makeFormData(file) {
+      const form = new FormData();
+      form.append('file', file);
+      return form;
+    }
+
+    function renderTags(container, tags) {
+      const clean = (tags || []).filter(Boolean);
+      container.innerHTML = clean.length
+        ? clean.map(tag => `<span class="tag">${escapeHtml(String(tag))}</span>`).join('')
+        : '<span class="tag">暂无</span>';
+    }
+
+    function renderQuality(quality) {
+      const entries = Object.entries(quality || {});
+      els.qualityBox.innerHTML = entries.length
+        ? entries.map(([key, value]) => `<div>${escapeHtml(key)}<strong>${escapeHtml(String(value))}</strong></div>`).join('')
+        : '<div>质量<strong>暂无</strong></div>';
+    }
+
+    function renderDirections(directions) {
+      const items = (directions || []).map(item => {
+        if (typeof item === 'string') return { title: item, reason: '' };
+        return {
+          title: item['场景'] || item.scene || item.name || '可改造方向',
+          reason: item['理由'] || item.reason || ''
+        };
+      });
+      els.directionList.innerHTML = items.length
+        ? items.map(item => `<li><strong>${escapeHtml(item.title)}</strong>${item.reason ? `：${escapeHtml(item.reason)}` : ''}</li>`).join('')
+        : '<li>暂无明确方向</li>';
+    }
+
+    function renderAnalysis(analysis) {
+      renderTags(els.contentTags, analysis.content);
+      renderTags(els.styleTags, analysis.style);
+      renderTags(els.sceneTags, analysis.scene);
+      renderQuality(analysis.quality);
+      renderDirections(analysis.directions);
+      renderMatchAnalysisSummary(analysis);
+    }
+
+    function renderMatchAnalysisSummary(analysis) {
+      const content = (analysis.content || []).filter(Boolean).join(' / ') || '暂无';
+      const style = (analysis.style || []).filter(Boolean).join(' / ') || '暂无';
+      const scene = (analysis.scene || []).filter(Boolean).join(' / ') || '暂无';
+      const directions = (analysis.directions || []).map(item => {
+        if (typeof item === 'string') return item;
+        return item['场景'] || item.scene || item.name || '';
+      }).filter(Boolean).slice(0, 3).join('、') || '暂无';
+      els.matchAnalysisSummary.innerHTML = `
+        <h3>素材本身理解</h3>
+        <div class="tag-row">
+          <span class="tag">内容：${escapeHtml(content)}</span>
+          <span class="tag">风格：${escapeHtml(style)}</span>
+          <span class="tag">场景：${escapeHtml(scene)}</span>
+        </div>
+        <p>可改造方向：${escapeHtml(directions)}</p>
+      `;
+    }
+
+    function renderSkills(recommendations) {
+      const sorted = [...recommendations].sort((a, b) => (b.score || 0) - (a.score || 0));
+      els.skillList.innerHTML = sorted.length
+        ? sorted.map(skill => skillCard(skill)).join('')
+        : '<div class="empty-results">模型没有返回可推荐的 Skill。</div>';
+
+      sorted.forEach(skill => {
+        const btn = document.getElementById(`apply-${skill.skill_id}`);
+        if (btn) btn.addEventListener('click', () => applySkill(skill));
+      });
+    }
+
+    function skillCard(skill) {
+      const tags = (skill.tags || []).slice(0, 5).map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('');
+      const score = Math.max(0, Math.min(100, Number(skill.score) || 0));
+      return `
+        <article class="skill-card">
+          <div class="score" style="--score:${score}"><span>${score}</span></div>
+          <div class="skill-main">
+            <div class="skill-head">
+              <h3>${escapeHtml(skill.name || skill.skill_id)}</h3>
+              <span class="difficulty">${escapeHtml(skill.difficulty || '中等')}</span>
+            </div>
+            <p class="reason">${escapeHtml(skill.reason || '模型推荐该 Skill 适配当前素材。')}</p>
+            <div class="tag-row">${tags || '<span class="tag">暂无标签</span>'}</div>
+            <div class="skill-actions">
+              <span style="color:var(--soft);font-size:12px">${escapeHtml(skill.skill_id || '')}</span>
+              <button class="primary-btn" id="apply-${escapeAttr(skill.skill_id)}" type="button">应用此 Skill</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function skillSearchText(skill) {
+      return [
+        skill.name,
+        skill.description,
+        skill.applicable_materials,
+        ...(skill.material_types || []),
+        ...(skill.style_tags || []),
+        ...(skill.use_cases || []),
+        ...(skill.tags || [])
+      ].filter(Boolean).join(' ').toLowerCase();
+    }
+
+    function poolSkillCard(skill) {
+      const tags = [
+        ...(skill.style_tags || []),
+        ...(skill.use_cases || []),
+        skill.applicable_materials
+      ].filter(Boolean).slice(0, 4);
+      return `
+        <article class="pool-skill">
+          <h4>${escapeHtml(skill.name || skill.skill_id || '未命名 Skill')}</h4>
+          <p>${escapeHtml(skill.description || '暂无描述')}</p>
+          <div class="mini-tags">
+            ${tags.length ? tags.map(tag => `<span>${escapeHtml(String(tag))}</span>`).join('') : '<span>无标签</span>'}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSkillPool(message = '') {
+      const query = state.skillSearch.trim().toLowerCase();
+      const skills = state.availableSkills || [];
+      const filtered = query
+        ? skills.filter(skill => skillSearchText(skill).includes(query))
+        : skills;
+
+      els.skillPoolCount.textContent = message || `${filtered.length}/${skills.length} 个可用`;
+      if (message && !skills.length) {
+        els.skillPoolList.innerHTML = `<div class="empty-results" style="padding:18px 12px">${escapeHtml(message)}</div>`;
+        return;
+      }
+      els.skillPoolList.innerHTML = filtered.length
+        ? filtered.map(poolSkillCard).join('')
+        : '<div class="empty-results" style="padding:18px 12px">没有匹配的 Skill。</div>';
+    }
+
+    async function loadSkills() {
+      try {
+        const data = await requestJson(`${API_BASE}/api/skills`, { timeoutMs: 15000 });
+        state.availableSkills = data.skills || [];
+        state.skillsById = new Map(state.availableSkills.map(skill => [skill.skill_id, skill]));
+        renderSkillPool();
+      } catch (err) {
+        state.availableSkills = [];
+        state.skillsById = new Map();
+        renderSkillPool(`无法读取准入池：${err.message || err}`);
+      }
+    }
+
+    async function checkHealth() {
+      try {
+        const data = await requestJson(`${API_BASE}/api/health`, { timeoutMs: 20000 });
+        const ok = data.status === 'ok';
+        els.healthDot.className = `dot ${ok ? 'ok' : 'bad'}`;
+        els.healthText.textContent = ok
+          ? `${data.provider || 'provider'} · 理解 ${data.model || 'model'} · 生图 ${data.image_model || 'N/A'}`
+          : `${data.provider || 'provider'} 未连接：${data.error || '未知错误'}`;
+      } catch (err) {
+        els.healthDot.className = 'dot bad';
+        els.healthText.textContent = `后端未连接：${err.message || err}`;
+      }
+    }
+
+    async function processFile(file) {
+      showError('');
+      if (!file || !file.type.startsWith('image/')) {
+        showError('请上传 JPG、PNG 或 WebP 图片文件。');
+        return;
+      }
+      state.journeyId = newJourneyId();
+      state.file = file;
+      state.dataUrl = await readFileAsDataUrl(file);
+      trackEvent('upload', {
+        meta: {
+          file_type: file.type,
+          file_size: file.size,
+          file_name: file.name
+        }
+      });
+      state.maxStageIndex = Math.max(state.maxStageIndex, 1);
+      els.previewImage.src = state.dataUrl;
+      els.compareOriginal.src = state.dataUrl;
+      els.fileName.textContent = file.name;
+      els.fileSize.textContent = formatFileSize(file.size);
+      els.uploadEmpty.style.display = 'none';
+      els.preview.style.display = 'block';
+      els.runBtn.disabled = false;
+      setStage('analysis', { unlock: true, force: true });
+      await runMatching();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runMatching() {
+      if (!state.file) return;
+      showError('');
+      els.generationCard.style.display = 'none';
+      els.emptyResults.style.display = 'none';
+      els.resultGrid.style.display = 'grid';
+      setStage('analysis', { unlock: true, force: true });
+
+      try {
+        setLoading('正在分析图片内容、风格和场景，请保持页面打开...', true);
+        const analysis = await requestJson(`${API_BASE}/api/analyze`, {
+          method: 'POST',
+          body: makeFormData(state.file),
+          timeoutMs: 120000
+        });
+        state.analysis = analysis;
+        renderAnalysis(analysis);
+        setStage('match', { unlock: true, force: true });
+
+        setLoading('正在实时读取准入池并匹配 Top Skill，请保持页面打开...', true);
+        const match = await requestJson(`${API_BASE}/api/match?top_k=5`, {
+          method: 'POST',
+          body: makeFormData(state.file),
+          timeoutMs: 180000
+        });
+        state.recommendations = match.recommendations || [];
+        renderSkills(state.recommendations);
+        setStage('match', { unlock: true, force: true });
+        els.resultMeta.textContent = `已推荐 ${state.recommendations.length} 个 Skill`;
+      } catch (err) {
+        state.analysis = demoAnalysis;
+        state.recommendations = demoRecommendations;
+        demoRecommendations.forEach(skill => {
+          if (!state.skillsById.has(skill.skill_id)) {
+            state.skillsById.set(skill.skill_id, {
+              ...skill,
+              prompt_template: `${skill.name}, preserve the uploaded subject, cinematic lighting, high quality`
+            });
+          }
+        });
+        renderAnalysis(state.analysis);
+        renderSkills(state.recommendations);
+        showError(`后端/API 暂不可用，已进入本地演示模式：${err.message || err}`);
+        setStage('match', { unlock: true, force: true });
+        els.resultMeta.textContent = '本地演示结果';
+      } finally {
+        setLoading('', false);
+      }
+    }
+
+    async function applySkill(skill) {
+      showError('');
+      state.selectedSkill = skill;
+      trackEvent('skill_selected', {
+        skill_id: skill.skill_id || '',
+        skill_name: skill.name || '',
+        meta: { score: skill.score || 0 }
+      });
+      state.maxStageIndex = Math.max(state.maxStageIndex, 3);
+      setStage('preview', { unlock: true, force: true });
+      const sourceSkill = state.skillsById.get(skill.skill_id) || {};
+      const promptTemplate = sourceSkill.prompt_template || '';
+      const imageDescription = [
+        ...(state.analysis?.content || []),
+        ...(state.analysis?.style || []),
+        ...(state.analysis?.scene || [])
+      ].filter(Boolean).join(', ');
+
+      els.generationCard.style.display = 'block';
+      els.generatedImage.style.display = 'none';
+      els.previewLoading.style.display = 'grid';
+      els.exportRow.style.display = 'none';
+      els.exportBtn.removeAttribute('href');
+      els.compareOriginal.src = state.dataUrl;
+      els.generationTitle.textContent = `生成预览 · ${skill.name}`;
+      els.generationMessage.textContent = '正在生成中，请保持页面打开。';
+
+      try {
+        const data = await requestJson(`${API_BASE}/api/generate`, {
+          method: 'POST',
+          timeoutMs: 300000,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skill_id: skill.skill_id,
+            skill_name: skill.name,
+            prompt_template: promptTemplate,
+            image_description: imageDescription,
+            image_base64: state.dataUrl.split(',')[1] || '',
+            analytics_client_id: state.clientId,
+            analytics_journey_id: state.journeyId
+          })
+        });
+
+        if (data.success && data.image_url) {
+          state.generatedUrl = data.image_url;
+          els.generatedImage.src = data.image_url;
+          els.generatedImage.style.display = 'block';
+          els.previewLoading.style.display = 'none';
+          els.exportBtn.href = data.image_url;
+          els.exportRow.style.display = 'flex';
+          els.generationMessage.textContent = `Prompt: ${data.prompt_used || promptTemplate}`;
+        } else {
+          els.previewLoading.style.display = 'none';
+          els.exportRow.style.display = 'flex';
+          state.lastGenerationError = data.error || '模型未返回图片';
+          els.generationMessage.textContent = `生成失败：${data.error || '模型未返回图片'}\n\nPrompt: ${data.prompt_used || promptTemplate}`;
+        }
+      } catch (err) {
+        els.previewLoading.style.display = 'none';
+        els.exportRow.style.display = 'flex';
+        state.lastGenerationError = err.message || String(err);
+        els.generationMessage.textContent = `生成接口调用失败：${err.message || err}`;
+      }
+    }
+
+    async function reportIssue() {
+      const title = `[SkillMatch] 生图预览问题 - ${state.selectedSkill?.name || '未选择Skill'}`;
+      const body = [
+        '## 问题描述',
+        '点击应用 Skill 后，生图预览未按预期返回。',
+        '',
+        '## 当前上下文',
+        `- Skill: ${state.selectedSkill?.name || 'N/A'} (${state.selectedSkill?.skill_id || 'N/A'})`,
+        `- 素材文件: ${state.file?.name || 'N/A'}`,
+        `- 错误信息: ${state.lastGenerationError || 'N/A'}`,
+        '',
+        '## 素材理解',
+        `- 内容: ${(state.analysis?.content || []).join(' / ') || 'N/A'}`,
+        `- 风格: ${(state.analysis?.style || []).join(' / ') || 'N/A'}`,
+        `- 场景: ${(state.analysis?.scene || []).join(' / ') || 'N/A'}`,
+        '',
+        '## 操作路径',
+        '上传图片 -> 智能匹配 Skill -> 应用 Skill -> 生成预览'
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(`${title}\n\n${body}`);
+        els.generationMessage.textContent += '\n\n已复制 GitHub Issue 模板，可粘贴到项目 issue 中。';
+      } catch (err) {
+        els.generationMessage.textContent += `\n\nGitHub Issue 模板：\n${title}\n\n${body}`;
+      }
+    }
+
+    function resetAll() {
+      state.file = null;
+      state.dataUrl = '';
+      state.analysis = null;
+      state.recommendations = [];
+      state.stage = 'upload';
+      state.maxStageIndex = 0;
+      state.selectedSkill = null;
+      state.journeyId = '';
+      state.generatedUrl = '';
+      state.lastGenerationError = '';
+      els.fileInput.value = '';
+      els.preview.style.display = 'none';
+      els.uploadEmpty.style.display = 'block';
+      els.runBtn.disabled = true;
+      els.emptyResults.style.display = 'block';
+      els.resultGrid.style.display = 'none';
+      els.resultMeta.textContent = '等待上传';
+      els.generationCard.style.display = 'none';
+      els.previewLoading.style.display = 'grid';
+      els.generatedImage.style.display = 'none';
+      els.exportRow.style.display = 'none';
+      showError('');
+      setLoading('', false);
+      setStage('upload', { force: true });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value || '').replaceAll(' ', '_');
+    }
+
+    els.uploadZone.addEventListener('click', event => {
+      if (event.target.closest('button')) return;
+      els.fileInput.click();
+    });
+    els.uploadZone.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') els.fileInput.click();
+    });
+    els.uploadZone.addEventListener('dragover', event => {
+      event.preventDefault();
+      els.uploadZone.classList.add('dragging');
+    });
+    els.uploadZone.addEventListener('dragleave', () => els.uploadZone.classList.remove('dragging'));
+    els.uploadZone.addEventListener('drop', event => {
+      event.preventDefault();
+      els.uploadZone.classList.remove('dragging');
+      processFile(event.dataTransfer.files[0]);
+    });
+    els.fileInput.addEventListener('change', event => processFile(event.target.files[0]));
+    els.runBtn.addEventListener('click', runMatching);
+    els.resetBtn.addEventListener('click', resetAll);
+    els.skillSearch.addEventListener('input', event => {
+      state.skillSearch = event.target.value || '';
+      renderSkillPool();
+    });
+    els.backToMatchBtn.addEventListener('click', () => setStage('match'));
+    els.reportIssueBtn.addEventListener('click', reportIssue);
+    els.exportBtn.addEventListener('click', () => {
+      if (!state.selectedSkill) return;
+      trackEvent('image_exported', {
+        skill_id: state.selectedSkill.skill_id || '',
+        skill_name: state.selectedSkill.name || '',
+        success: true,
+        meta: { image_url: state.generatedUrl || '' }
+      });
+    });
+    els.flowSteps.forEach(step => {
+      step.addEventListener('click', () => {
+        const target = step.dataset.stage;
+        if (stageIndex(target) <= state.maxStageIndex) setStage(target);
+      });
+    });
+
+    (async function init() {
+      setStage('upload', { force: true });
+      renderSkillPool('读取中...');
+      trackEvent('page_view', { meta: { path: location.pathname } });
+      await Promise.allSettled([checkHealth(), loadSkills()]);
+    })();
+  </script>
+</body>
+</html>

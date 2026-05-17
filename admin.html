@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill 准入后台调试台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --app-bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-2: #f2f2f7;
+      --text: #1d1d1f;
+      --text-2: #6e6e73;
+      --text-3: #8e8e93;
+      --separator: rgba(60, 60, 67, .18);
+      --hairline: rgba(60, 60, 67, .12);
+      --blue: #007aff;
+      --blue-hover: #0066cc;
+      --green: #34c759;
+      --orange: #ff9500;
+      --red: #ff3b30;
+      --focus: rgba(0, 122, 255, .28);
+      --motion: cubic-bezier(.2, .8, .2, 1);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--app-bg); color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; overflow: hidden; letter-spacing: 0; }
+    button, input, select, textarea { font: inherit; }
+    header { backdrop-filter: saturate(180%) blur(20px); background: rgba(255,255,255,.82) !important; border-color: var(--hairline) !important; }
+    .panel { background: var(--surface); border: 1px solid var(--hairline); border-radius: 18px; box-shadow: none; }
+    .btn { min-height: 38px; border: 1px solid transparent; background: var(--surface-2); color: var(--text); border-radius: 12px; padding: 0 14px; font-size: 14px; line-height: 1; transition: background .16s var(--motion), transform .16s var(--motion), opacity .16s var(--motion), border-color .16s var(--motion); }
+    .btn:hover { background: #e9e9ef; }
+    .btn:active { transform: scale(.985); }
+    .btn.primary { background: var(--blue); color: white; border-color: var(--blue); font-weight: 600; }
+    .btn.primary:hover { background: var(--blue-hover); }
+    .btn.good { background: var(--green); color: white; border-color: var(--green); font-weight: 600; }
+    .btn.bad { background: var(--red); color: white; border-color: var(--red); font-weight: 600; }
+    .btn.warn { background: var(--orange); color: white; border-color: var(--orange); font-weight: 600; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.loading { position: relative; color: transparent !important; }
+    .btn.loading::after { content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.55); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+    input, select, textarea { min-height: 44px; background: var(--surface-2); border: 1px solid transparent !important; border-radius: 12px !important; color: var(--text); outline: none; transition: border-color .16s var(--motion), box-shadow .16s var(--motion), background .16s var(--motion); }
+    input:focus, select:focus, textarea:focus { background: var(--surface); border-color: var(--blue) !important; box-shadow: 0 0 0 4px var(--focus); }
+    label, .text-xs.text-slate-500 { color: var(--text-2) !important; font-weight: 500; }
+    .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: 12px; white-space: nowrap; }
+    .status { font-weight: 600; }
+    .status.accepted, .status.model_approved { color: #248a3d; }
+    .status.rejected, .status.judge_error { color: var(--red); }
+    .status.review, .status.material_missing { color: #b26a00; }
+    .row { cursor: pointer; border-bottom: 1px solid var(--hairline); min-height: 72px; }
+    .row:hover { background: rgba(0, 122, 255, .045); }
+    .row.active { background: rgba(0, 122, 255, .10); }
+    .table-head, .table-row { grid-template-columns: 92px minmax(240px, 1fr) 138px 118px 96px; }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+    .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pair-img { width: 100%; border-radius: 14px; border: 1px solid var(--hairline); background: var(--surface-2); }
+    .zoomable { cursor: zoom-in; }
+    .zoomable:hover { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .scorebar { height: 6px; border-radius: 999px; background: #e5e5ea; overflow: hidden; }
+    .scorebar > span { display: block; height: 100%; background: var(--blue); }
+    .rich-text { max-height: 260px; overflow: auto; padding: 12px; border-radius: 14px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--text); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+    .rich-text h1, .rich-text h2, .rich-text h3 { margin: 8px 0; font-weight: 700; line-height: 1.25; }
+    .rich-text h1 { font-size: 20px; }
+    .rich-text h2 { font-size: 17px; }
+    .rich-text h3 { font-size: 15px; }
+    .rich-text p { margin: 6px 0; }
+    .rich-text a { color: var(--blue); text-decoration: none; }
+    .rich-text a:hover { text-decoration: underline; }
+    .rich-text img { max-width: 100%; max-height: 160px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--surface); object-fit: contain; }
+    .rich-text code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; background: rgba(0,0,0,.06); border-radius: 6px; padding: 1px 5px; }
+    .rich-text pre { max-height: 180px; overflow: auto; padding: 10px; }
+    .rich-text ul, .rich-text ol { padding-left: 20px; margin: 6px 0; }
+    .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, .42); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 20; }
+    .modal.open { display: flex; }
+    .lightbox-img { max-width: min(94vw, 1280px); max-height: 88vh; border-radius: 8px; background: #fff; box-shadow: 0 24px 80px rgba(15, 23, 42, .35); }
+    .busy-pill { display: none; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; }
+    body.busy .busy-pill { display: inline-flex; }
+    .spinner { width: 14px; height: 14px; border: 2px solid #d7dce3; border-top-color: #1f6feb; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    textarea { resize: vertical; }
+    pre { background: var(--surface-2) !important; border-color: var(--hairline) !important; border-radius: 14px !important; }
+    .bg-slate-50 { background: var(--surface-2) !important; }
+    .border-slate-200 { border-color: var(--hairline) !important; }
+    .text-slate-500, .text-slate-600 { color: var(--text-2) !important; }
+    .text-slate-400 { color: var(--text-3) !important; }
+    @media (max-width: 1120px) {
+      main { grid-template-columns: 280px minmax(0,1fr) !important; }
+      #detailPanel { display: none; }
+    }
+    @media (hover: none) {
+      .btn { min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-5">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded bg-slate-900 text-white flex items-center justify-center text-sm font-bold">S</div>
+      <div>
+        <div class="font-semibold">Skill 准入后台调试台</div>
+        <div class="text-xs text-slate-500">抓取候选、素材对齐、生成评测、模型评分、人工入池</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="busyPill" class="busy-pill"><span class="spinner"></span><span id="busyText">处理中...</span></div>
+      <button class="btn" onclick="location.href='/'">前台 Demo</button>
+      <button class="btn" onclick="refresh()">刷新</button>
+      <button class="btn primary" onclick="createReport()">生成 MD 报告</button>
+    </div>
+  </header>
+
+  <main class="p-3 lg:p-4 grid grid-cols-[280px_minmax(0,1fr)_420px] gap-3 lg:gap-4 h-[calc(100vh-56px)] overflow-hidden">
+    <aside class="panel p-4 overflow-auto shadow-sm">
+      <div class="text-sm font-semibold mb-3">数据源</div>
+      <label class="text-xs text-slate-500">GitHub Repo URL</label>
+      <input id="repoUrl" class="w-full mt-1 mb-2 px-3 py-2 border border-slate-300 rounded text-sm" placeholder="https://github.com/owner/repo">
+      <button class="btn w-full mb-3" onclick="crawlGitHub()">按 Repo 抓取</button>
+      <label class="text-xs text-slate-500">漫游搜索词</label>
+      <input id="searchQuery" class="w-full mt-1 mb-2 px-3 py-2 border border-slate-300 rounded text-sm" placeholder="波西米亚风 / 克莱因蓝 / 像素艺术">
+      <button id="roamButton" class="btn primary w-full mb-2" onclick="roamGitHub()">漫游抓取 GitHub Skill</button>
+      <div class="text-[11px] text-slate-500 leading-4 mb-3">支持中文词自动扩展英文，例如“下雨”会搜索 rain / rainy day / wet street。</div>
+
+      <button class="btn w-full mb-4" onclick="openImportModal()">手动导入小红书 Skill</button>
+      <div id="modelStatus" class="panel p-3 mb-4 text-xs leading-5 text-slate-600">模型状态检查中...</div>
+      <div id="message" class="panel p-3 mb-4 text-xs text-slate-600 leading-5 break-words">等待操作。</div>
+
+      <div class="text-sm font-semibold mb-3">筛选</div>
+      <label class="text-xs text-slate-500">来源</label>
+      <select id="sourceFilter" class="w-full mt-1 mb-2 px-3 py-2 border border-slate-300 rounded text-sm" onchange="render()">
+        <option value="">全部</option>
+        <option value="github">GitHub</option>
+        <option value="xiaohongshu">小红书</option>
+      </select>
+      <label class="text-xs text-slate-500">素材类型</label>
+      <select id="materialFilter" class="w-full mt-1 mb-2 px-3 py-2 border border-slate-300 rounded text-sm" onchange="render()">
+        <option value="">全部</option>
+        <option value="portrait">人物</option>
+        <option value="architecture">建筑</option>
+        <option value="landscape">风景</option>
+        <option value="product">产品</option>
+        <option value="pet">宠物</option>
+      </select>
+      <label class="text-xs text-slate-500">状态</label>
+      <select id="statusFilter" class="w-full mt-1 mb-4 px-3 py-2 border border-slate-300 rounded text-sm" onchange="render()">
+        <option value="">全部</option>
+        <option value="new">未测</option>
+        <option value="material_matched">素材已匹配</option>
+        <option value="material_missing">素材缺失</option>
+        <option value="generated">已生成</option>
+        <option value="model_approved">模型通过</option>
+        <option value="review">待复核</option>
+        <option value="accepted">人工准入</option>
+        <option value="rejected">人工拒绝</option>
+      </select>
+
+      <div class="grid grid-cols-2 gap-2 text-center">
+        <div class="panel p-3"><div id="statTotal" class="text-xl font-semibold">0</div><div class="text-xs text-slate-500">候选</div></div>
+        <div class="panel p-3"><div id="statAccepted" class="text-xl font-semibold text-green-700">0</div><div class="text-xs text-slate-500">准入</div></div>
+      </div>
+    </aside>
+
+    <section class="panel overflow-hidden flex flex-col shadow-sm">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <div class="font-semibold">候选 Skill</div>
+          <div class="text-xs text-slate-500">默认新抓取 Skill 的 available=0，人工准入后进入独立池</div>
+        </div>
+        <button class="btn" onclick="alignAll()">对齐全部素材</button>
+      </div>
+      <div class="table-head grid gap-0 px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-500 font-medium">
+        <div>来源</div><div>Name / Description</div><div>素材类型</div><div>模型结论</div><div>状态</div>
+      </div>
+      <div id="candidateList" class="overflow-auto flex-1"></div>
+    </section>
+
+    <aside class="panel overflow-auto shadow-sm" id="detailPanel">
+      <div class="p-6 text-sm text-slate-500">选择一个候选 Skill 查看详情。</div>
+    </aside>
+  </main>
+
+  <div id="importModal" class="modal">
+    <div class="panel p-5 w-full max-w-3xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="font-semibold">手动导入小红书 Skill</div>
+        <button class="btn" onclick="closeImportModal()">关闭</button>
+      </div>
+      <textarea id="manualContent" class="w-full min-h-[320px] border border-slate-300 rounded p-3 text-sm mono" placeholder="粘贴 skills.md 片段或 JSON"></textarea>
+      <div class="mt-3 flex justify-end gap-2">
+        <button class="btn" onclick="closeImportModal()">取消</button>
+        <button class="btn primary" onclick="importManual()">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="modal" onclick="closeLightbox()">
+    <img id="lightboxImg" class="lightbox-img" alt="预览大图">
+  </div>
+
+  <script>
+    let candidates = [];
+    let admissionPool = [];
+    let selectedId = "";
+    let visualGenerator = localStorage.getItem("visualGenerator") || "doubao";
+
+    const materialNames = { portrait: "人物", architecture: "建筑", landscape: "风景", product: "产品", pet: "宠物" };
+
+    function artifact(path) {
+      return `/api/admin/artifact?path=${encodeURIComponent(path)}`;
+    }
+
+    function setMessage(text, html = false) {
+      const el = document.getElementById("message");
+      if (html) el.innerHTML = text || "";
+      else el.textContent = text || "";
+    }
+
+    function setBusy(on, text = "处理中...", buttonId = "") {
+      document.body.classList.toggle("busy", on);
+      document.getElementById("busyText").textContent = text;
+      document.querySelectorAll("button").forEach(btn => {
+        if (on) {
+          btn.dataset.preBusyDisabled = btn.disabled ? "1" : "0";
+          btn.disabled = true;
+        } else {
+          btn.disabled = btn.dataset.preBusyDisabled === "1";
+          delete btn.dataset.preBusyDisabled;
+        }
+      });
+      document.querySelectorAll(".btn.loading").forEach(btn => btn.classList.remove("loading"));
+      if (on && buttonId) document.getElementById(buttonId)?.classList.add("loading");
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      if (!res.ok) {
+        let text = await res.text();
+        try {
+          const parsed = JSON.parse(text);
+          text = parsed.detail || parsed.message || text;
+        } catch (_) {}
+        throw new Error(text);
+      }
+      return res.json();
+    }
+
+    async function runAction(loadingText, action) {
+      try {
+        setBusy(true, loadingText);
+        setMessage(loadingText);
+        return await action();
+      } catch (err) {
+        setMessage(`操作失败：${err.message}`);
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function refresh() {
+      const data = await api("/api/admin/candidates");
+      candidates = data.candidates || [];
+      admissionPool = data.admission_pool || [];
+      if (!selectedId && candidates[0]) selectedId = candidates[0].candidate_id;
+      render();
+      refreshModelStatus().catch(err => setMessage(`模型状态检查失败：${err.message}`));
+    }
+
+    async function refreshModelStatus() {
+      const data = await api("/api/admin/model-status");
+      const ok = data.judge_ready ? "可用" : "异常";
+      const color = data.judge_ready ? "text-green-700" : "text-red-700";
+      document.getElementById("modelStatus").innerHTML = `
+        <div class="font-semibold mb-1">模型状态</div>
+        <div>豆包评分：<span class="${color} font-semibold">${ok}</span></div>
+        <div>评分模型：<span class="mono">${escapeHtml(data.doubao_model || "-")}</span></div>
+        <div>生图模型：<span class="mono">${escapeHtml(data.doubao_image_model || "-")}</span></div>
+        <div>生图配置：<span class="${data.doubao_image_config_ready ? "text-green-700" : "text-red-700"} font-semibold">${data.doubao_image_config_ready ? "已配置" : "未配置"}</span></div>
+        ${data.judge_error ? `<div class="text-red-700 mt-1">${escapeHtml(data.judge_error)}</div>` : ""}
+      `;
+    }
+
+    function filteredCandidates() {
+      const source = document.getElementById("sourceFilter").value;
+      const material = document.getElementById("materialFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      return candidates.filter(c => {
+        if (source && c.source !== source) return false;
+        if (material && !(c.material_types || []).includes(material)) return false;
+        if (status && c.status !== status) return false;
+        return true;
+      });
+    }
+
+    function render() {
+      document.getElementById("statTotal").textContent = candidates.length;
+      document.getElementById("statAccepted").textContent = candidates.filter(c => c.status === "accepted").length;
+      const list = filteredCandidates();
+      document.getElementById("candidateList").innerHTML = list.map(c => `
+        <div class="row table-row ${selectedId === c.candidate_id ? "active" : ""} grid gap-0 px-4 py-3 text-sm" onclick="selectCandidate('${c.candidate_id}')">
+          <div><span class="tag">${c.source}</span><div class="text-xs text-slate-400 mono mt-1">${c.available ? "available=1" : "available=0"}</div></div>
+          <div>
+            <div class="font-medium">${escapeHtml(c.name || "Untitled")}</div>
+            <div class="text-xs text-slate-500 clamp-2 mt-1">${escapeHtml(c.description || "无描述")}</div>
+          </div>
+          <div class="flex flex-wrap gap-1">${(c.material_types || []).map(m => `<span class="tag">${materialNames[m] || m}</span>`).join("")}</div>
+          <div>
+            <div class="text-sm">${c.judge ? `${c.judge.total_score || 0} / ${c.judge.decision || "-"}` : "未评分"}</div>
+            <div class="text-xs text-slate-500">${c.generator || ""}</div>
+          </div>
+          <div class="status ${c.status || "new"}">${statusLabel(c.status)}</div>
+        </div>
+      `).join("") || `<div class="p-6 text-sm text-slate-500">暂无候选。</div>`;
+      renderDetail();
+    }
+
+    function selectCandidate(id) {
+      selectedId = id;
+      render();
+    }
+
+    function current() {
+      return candidates.find(c => c.candidate_id === selectedId);
+    }
+
+    function renderDetail() {
+      const c = current();
+      const panel = document.getElementById("detailPanel");
+      if (!c) {
+        panel.innerHTML = `<div class="p-6 text-sm text-slate-500">选择一个候选 Skill 查看详情。</div>`;
+        return;
+      }
+      const scores = c.judge?.scores || {};
+      panel.innerHTML = `
+        <div class="p-4 border-b border-slate-200 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-lg font-semibold">${escapeHtml(c.name)}</div>
+            <div class="text-xs text-slate-500 mono mt-1">${c.candidate_id}</div>
+          </div>
+          <span class="tag">${statusLabel(c.status)}</span>
+        </div>
+        <div class="p-4 space-y-4">
+          <div>
+            <div class="text-xs text-slate-500 mb-1">Description</div>
+            <div class="rich-text">${renderRichText(c.description || "无")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 mb-1">Prompt</div>
+            <div class="rich-text mono">${renderRichText(c.prompt_template || "无")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 mb-2">示范图 / 匹配素材</div>
+            <div class="grid grid-cols-2 gap-3">
+              ${c.preview_url ? `<img class="pair-img zoomable aspect-video object-cover" src="${c.preview_url}" onclick="openLightbox(this.src)" onerror="this.replaceWith(emptyBox('示范图加载失败'))">` : emptyBox("无示范图").outerHTML}
+              ${c.material_image_path ? `<img class="pair-img zoomable aspect-video object-cover" src="${artifact(c.material_image_path)}" onclick="openLightbox(this.src)">` : emptyBox("素材未匹配").outerHTML}
+            </div>
+          </div>
+          ${c.pair_image_path ? `<div><div class="text-xs text-slate-500 mb-2">评测样张</div><img class="pair-img zoomable" src="${artifact(c.pair_image_path)}" onclick="openLightbox(this.src)"></div>` : ""}
+          ${c.judge ? `
+            <div>
+              <div class="text-xs text-slate-500 mb-2">豆包评分</div>
+              <div class="space-y-2">${Object.entries(scores).map(([k,v]) => `
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span>${k}</span><span>${v}</span></div>
+                  <div class="scorebar"><span style="width:${Math.max(0, Math.min(100, Number(v)||0))}%"></span></div>
+                </div>`).join("")}</div>
+              <div class="mt-3 text-sm"><b>总分：</b>${c.judge.total_score || 0} <b class="ml-3">结论：</b>${c.judge.decision || "-"}</div>
+              <div class="text-sm text-slate-600 mt-1">${escapeHtml(c.judge.comment || "")}</div>
+            </div>` : ""}
+          <div class="panel p-3">
+            <label class="text-xs text-slate-500">评测样张生成模型</label>
+            <select id="visualGenerator" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded text-sm" onchange="setVisualGenerator(this.value)">
+              <option value="doubao" ${visualGenerator === "doubao" ? "selected" : ""}>豆包 Seedream 5.0 Lite</option>
+              <option value="openai" ${visualGenerator === "openai" ? "selected" : ""}>OpenAI GPT Image</option>
+              <option value="local" ${visualGenerator === "local" ? "selected" : ""}>本地预览 Mock</option>
+              <option value="auto" ${visualGenerator === "auto" ? "selected" : ""}>自动兜底</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="btn" onclick="alignOne('${c.candidate_id}')">对齐素材</button>
+            <button class="btn" onclick="runVisual('${c.candidate_id}')">生成对照图</button>
+            <button class="btn" onclick="judge('${c.candidate_id}')" ${c.pair_image_path ? "" : "disabled"}>豆包评分</button>
+            <button class="btn" onclick="createReport()">生成 MD 报告</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200">
+            <button class="btn good" onclick="admit('${c.candidate_id}', 'accepted')">准入</button>
+            <button class="btn warn" onclick="admit('${c.candidate_id}', 'review')">复核</button>
+            <button class="btn bad" onclick="admit('${c.candidate_id}', 'rejected')">拒绝</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function emptyBox(text) {
+      const div = document.createElement("div");
+      div.className = "pair-img aspect-video flex items-center justify-center text-xs text-slate-500";
+      div.textContent = text;
+      return div;
+    }
+
+    async function crawlGitHub() {
+      await runAction("正在按 Repo 抓取 GitHub Skill...", async () => {
+        const repoUrl = document.getElementById("repoUrl").value.trim();
+        const data = await api("/api/admin/crawl-skills", { method: "POST", body: JSON.stringify({ source: "github", repo_url: repoUrl }) });
+        setMessage(data.warning || `已导入 ${data.count} 个候选。`);
+        await refresh();
+      });
+    }
+
+    async function roamGitHub() {
+      await runAction("正在按关键词漫游 GitHub Skill...", async () => {
+        document.getElementById("roamButton")?.classList.add("loading");
+        const query = document.getElementById("searchQuery").value.trim();
+        const data = await api("/api/admin/crawl-skills", { method: "POST", body: JSON.stringify({ source: "github", query }) });
+        setMessage(data.warning || `漫游完成，已导入 ${data.count} 个候选。`);
+        await refresh();
+      });
+    }
+
+    function openImportModal() { document.getElementById("importModal").classList.add("open"); }
+    function closeImportModal() { document.getElementById("importModal").classList.remove("open"); }
+
+    async function importManual() {
+      await runAction("正在导入小红书 Skill...", async () => {
+        const content = document.getElementById("manualContent").value;
+        const data = await api("/api/admin/crawl-skills", { method: "POST", body: JSON.stringify({ source: "xiaohongshu", content }) });
+        closeImportModal();
+        setMessage(`已导入 ${data.count} 个候选。`);
+        await refresh();
+      });
+    }
+
+    async function alignAll() {
+      await runAction("正在对齐全部素材...", async () => {
+        await api("/api/admin/align-materials", { method: "POST", body: JSON.stringify({}) });
+        setMessage("素材对齐完成。");
+        await refresh();
+      });
+    }
+    async function alignOne(id) {
+      await runAction("正在对齐素材...", async () => {
+        await api("/api/admin/align-materials", { method: "POST", body: JSON.stringify({ candidate_id: id }) });
+        setMessage("素材对齐完成。");
+        await refresh();
+      });
+    }
+    async function runVisual(id) {
+      await runAction(`正在生成对照图，生成模型：${generatorLabel(visualGenerator)}...`, async () => {
+        const data = await api("/api/admin/run-visual-test", { method: "POST", body: JSON.stringify({ candidate_id: id, generator: visualGenerator }) });
+        setMessage(`对照图完成，生成方式：${data.generator}`);
+        await refresh();
+      });
+    }
+    function setVisualGenerator(value) {
+      visualGenerator = value;
+      localStorage.setItem("visualGenerator", value);
+      setMessage(`评测样张生成模型已切换为：${generatorLabel(value)}`);
+    }
+    function generatorLabel(value) {
+      return ({
+        doubao: "豆包 Seedream 5.0 Lite",
+        openai: "OpenAI GPT Image",
+        local: "本地预览 Mock",
+        auto: "自动兜底"
+      })[value] || value;
+    }
+    async function judge(id) {
+      await runAction("正在调用豆包评分...", async () => {
+        const data = await api("/api/admin/judge", { method: "POST", body: JSON.stringify({ candidate_id: id }) });
+        const judge = data.candidate?.judge || {};
+        setMessage(`评分完成：${judge.total_score ?? 0} / ${judge.decision || "未知"}`);
+        await refresh();
+      });
+    }
+    async function admit(id, decision) {
+      await runAction("正在更新人工状态...", async () => {
+        await api("/api/admin/admit", { method: "POST", body: JSON.stringify({ candidate_id: id, decision }) });
+        setMessage(`人工状态已更新：${decision}`);
+        await refresh();
+      });
+    }
+    async function createReport() {
+      await runAction("正在生成 MD 报告...", async () => {
+        const data = await api("/api/admin/report", { method: "POST", body: JSON.stringify({}) });
+        const href = data.artifact_url || artifact(data.report_path);
+        setMessage(`MD 报告已生成：<a class="text-blue-700 underline" href="${href}" target="_blank" rel="noreferrer">打开 report.md</a><div class="mono mt-1">${escapeHtml(data.report_path)}</div>`, true);
+      });
+    }
+
+    function openLightbox(src) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightbox").classList.add("open");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+      document.getElementById("lightboxImg").src = "";
+    }
+
+    function statusLabel(status) {
+      return ({
+        new: "未测",
+        material_matched: "素材已匹配",
+        material_missing: "素材缺失",
+        generated: "已生成",
+        model_approved: "模型通过",
+        review: "待复核",
+        accepted: "人工准入",
+        rejected: "人工拒绝",
+        judge_error: "评分失败"
+      })[status || "new"] || status;
+    }
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function renderRichText(value) {
+      const raw = String(value ?? "").trim();
+      if (!raw) return "无";
+      const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(raw);
+      const html = looksLikeHtml ? raw : markdownToHtml(raw);
+      return sanitizeRichHtml(html);
+    }
+
+    function markdownToHtml(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/^###\s+(.+)$/gm, "<h3>$1</h3>");
+      html = html.replace(/^##\s+(.+)$/gm, "<h2>$1</h2>");
+      html = html.replace(/^#\s+(.+)$/gm, "<h1>$1</h1>");
+      html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">');
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      return html.split(/\n{2,}/).map(block => {
+        if (/^\s*<(h1|h2|h3|img|ul|ol|pre|p|blockquote)/i.test(block)) return block;
+        return `<p>${block.replace(/\n/g, "<br>")}</p>`;
+      }).join("");
+    }
+
+    function sanitizeRichHtml(html) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const allowed = new Set(["A", "B", "BR", "CODE", "DIV", "EM", "H1", "H2", "H3", "H4", "HR", "I", "IMG", "LI", "OL", "P", "PRE", "S", "SPAN", "STRONG", "SUB", "SUP", "TABLE", "TBODY", "TD", "TH", "THEAD", "TR", "UL"]);
+      const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT);
+      const remove = [];
+      while (walker.nextNode()) {
+        const el = walker.currentNode;
+        if (!allowed.has(el.tagName)) {
+          remove.push(el);
+          continue;
+        }
+        [...el.attributes].forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = attr.value.trim();
+          const isUrl = name === "href" || name === "src";
+          if (name.startsWith("on") || name === "style" || name === "srcdoc") el.removeAttribute(attr.name);
+          else if (isUrl && /^(javascript|data:text\/html)/i.test(val)) el.removeAttribute(attr.name);
+          else if (!["href", "src", "alt", "title", "width", "height", "align", "target", "rel", "class"].includes(name)) el.removeAttribute(attr.name);
+        });
+        if (el.tagName === "A") {
+          el.setAttribute("target", "_blank");
+          el.setAttribute("rel", "noreferrer");
+        }
+        if (el.tagName === "IMG") {
+          el.setAttribute("loading", "lazy");
+          el.onerror = () => el.replaceWith(emptyInlineText("图片加载失败"));
+        }
+      }
+      remove.forEach(el => el.replaceWith(document.createTextNode(el.textContent || "")));
+      return template.innerHTML;
+    }
+
+    function emptyInlineText(text) {
+      const span = document.createElement("span");
+      span.className = "text-slate-500";
+      span.textContent = text;
+      return span;
+    }
+
+    refresh().catch(err => setMessage(err.message));
+  </script>
+</body>
+</html>

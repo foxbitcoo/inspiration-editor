@@ -1,0 +1,68 @@
+[
+  {
+    "candidate_id": "cand_aeef2b877db0",
+    "skill_id": "skill_008",
+    "name": "极简主义",
+    "description": "将图像简化为极简风格，强调形状和负空间",
+    "prompt_template": "minimalistic, simple shapes, clean lines, negative space, modern design",
+    "applicable_materials": "物品、建筑、抽象",
+    "material_types": [
+      "architecture",
+      "product"
+    ],
+    "style_tags": [
+      "极简",
+      "现代",
+      "简约"
+    ],
+    "use_cases": [
+      "Logo设计",
+      "品牌标识",
+      "海报"
+    ],
+    "source": "github",
+    "source_url": "data/skills.md",
+    "preview_url": "/images/skill_008.jpg",
+    "available": 0,
+    "status": "rejected",
+    "material_status": "matched",
+    "judge": null,
+    "manual_decision": "rejected",
+    "created_at": "2026-05-17T15:44:28",
+    "updated_at": "2026-05-17T15:45:14",
+    "manual_note": ""
+  },
+  {
+    "candidate_id": "cand_b8f72bb0fa69",
+    "skill_id": "skill_006",
+    "name": "赛博朋克",
+    "description": "将图像转换为赛博朋克风格，霓虹灯光和未来感",
+    "prompt_template": "cyberpunk style, neon lights, futuristic, glow, high tech",
+    "applicable_materials": "人像、城市、物品",
+    "material_types": [
+      "portrait",
+      "product"
+    ],
+    "style_tags": [
+      "赛博朋克",
+      "未来",
+      "霓虹"
+    ],
+    "use_cases": [
+      "游戏概念",
+      "科幻插画",
+      "音乐专辑封面"
+    ],
+    "source": "github",
+    "source_url": "data/skills.md",
+    "preview_url": "/images/skill_006.jpg",
+    "available": 0,
+    "status": "rejected",
+    "material_status": "matched",
+    "judge": null,
+    "manual_decision": "rejected",
+    "created_at": "2026-05-17T15:44:28",
+    "updated_at": "2026-05-17T15:45:16",
+    "manual_note": ""
+  }
+]
